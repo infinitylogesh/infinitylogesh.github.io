@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>s³: Simple Scaling of Swarms</title>
+<meta name="description" content="Talk slides on s³: Simple Scaling of Swarms via Cooperative Multi-agent RL, presented by Logesh Kumar Umapathi.">
+<meta property="og:title" content="s³: Simple Scaling of Swarms via Cooperative Multi-agent RL">
+<meta property="og:description" content="Talk slides: training teams of language-model agents to communicate with a shared reward.">
+<meta property="og:url" content="https://logeshumapathi.com/slides/swarm-training/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#e9eaec; --paper:#fdfcf8; --ink:#1c1c1c; --muted:#6c6a64; --faint:#a9a6a0; --rule:#e2dfd7;
+  --rust:#a3472f; --lilac:#6d35b8; --lilac-bg:#f4e9fc; --lilac-ink:#4a2373; --slate:#7d8896;
+  --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"Newsreader",Georgia,serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --s:1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--page);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{overflow:hidden}
+.deck{position:fixed;inset:0}
+.slide{
+  position:absolute;left:50%;top:50%;width:1600px;height:900px;margin:-450px 0 0 -800px;
+  transform:scale(var(--s));background:var(--paper);border:1px solid #dcdad3;
+  padding:84px 100px 64px;opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s linear .35s;
+  display:flex;flex-direction:column;overflow:hidden
+}
+.slide.active{opacity:1;visibility:visible;transition:opacity .35s ease}
+.slide.accent{background:var(--lilac-bg);border-color:#e7d6f5}
+.slide.accent h2,.slide.accent .big-quote{color:var(--lilac-ink)}
+.slide .num{position:absolute;right:56px;bottom:40px;font-size:15px;color:var(--muted)}
+.slide .src{position:absolute;left:100px;bottom:40px;font-size:14px;color:var(--faint);max-width:1250px}
+h1,h2,h3,p{margin:0}
+h2{font-size:46px;font-weight:400;letter-spacing:-.01em;line-height:1.15}
+h3{font-size:22px;font-weight:600;letter-spacing:-.005em}
+.kicker{font-size:17px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+.lede{font-size:25px;line-height:1.5;color:#33322f;margin-top:22px;max-width:1240px}
+p.body,li{font-size:22px;line-height:1.55;color:#33322f}
+.small{font-size:18px;line-height:1.5;color:var(--muted)}
+b,strong{font-weight:600;color:var(--ink)}
+.accent b{color:var(--lilac-ink)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+ul.clean{list-style:none;padding:0;margin:0}
+ul.clean li{position:relative;padding-left:26px;margin:0 0 14px}
+ul.clean li:before{content:"";position:absolute;left:2px;top:.72em;width:12px;border-top:1.6px solid var(--ink)}
+.accent ul.clean li:before{border-color:var(--lilac)}
+.row{display:flex;gap:56px;flex:1;min-height:0;margin-top:34px}
+.col{display:flex;flex-direction:column;min-width:0}
+.grow{flex:1}
+svg.ink{display:block;overflow:visible}
+svg.ink text{font-family:var(--sans)}
+.stat{display:flex;flex-direction:column;gap:4px}
+.stat .n{font-size:54px;font-weight:300;letter-spacing:-.02em;line-height:1}
+.stat .l{font-size:18px;color:var(--muted);line-height:1.4}
+.stats{display:grid;gap:30px 40px}
+.cap3{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:6px}
+.cap3 p{font-size:20px;line-height:1.5;color:#33322f}
+.cap3 h3{margin-bottom:8px}
+table.mini{border-collapse:collapse;width:100%;font-size:17px;line-height:1.45}
+table.mini td{padding:5px 0;vertical-align:top;color:#33322f}
+table.mini td:first-child{color:var(--muted);width:78px}
+.card{border:1.5px solid var(--ink);border-radius:10px;padding:16px 20px;background:var(--paper)}
+pre.json{font-family:var(--mono);font-size:15px;line-height:1.55;background:#f4f2ec;border-radius:8px;padding:14px 18px;margin:0;color:#3a3833;white-space:pre-wrap}
+.formula{font-family:var(--serif);font-size:40px;letter-spacing:.01em;margin:6px 0 18px}
+.formula i{font-style:italic}
+.pill{display:inline-block;font-size:14px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;padding:5px 12px;border-radius:999px;border:1.2px solid currentColor;color:var(--rust)}
+.big-quote{font-family:var(--serif);font-size:62px;line-height:1.18;letter-spacing:-.01em;max-width:1300px}
+.quote-sub{font-family:var(--serif);font-size:30px;line-height:1.45;color:#4b3b5e;max-width:1080px}
+/* title slide */
+.title-slide h1{font-size:140px;font-weight:700;letter-spacing:-.04em;line-height:.95}
+.title-slide .sub{font-size:44px;font-weight:600;letter-spacing:-.02em;line-height:1.12;margin-top:26px;max-width:760px;color:#2a2a28}
+.title-slide .meta{position:absolute;left:100px;right:100px;bottom:56px;display:flex;justify-content:space-between;font-size:16px;color:#3a3936}
+/* chrome */
+.hud{position:fixed;left:0;right:0;bottom:0;height:3px;background:transparent;z-index:5}
+.hud i{display:block;height:100%;background:var(--lilac);width:0;transition:width .3s ease}
+.notes-panel{position:fixed;left:16px;right:16px;bottom:16px;max-height:32vh;overflow:auto;background:#fffefb;border:1px solid #d7d4cb;border-radius:12px;padding:16px 22px;font-size:17px;line-height:1.55;color:#2b2a27;box-shadow:0 8px 30px rgba(0,0,0,.08);display:none;z-index:6}
+.notes-panel.on{display:block}
+.notes-panel h4{margin:0 0 6px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.help{position:fixed;top:14px;right:18px;font-size:12px;color:#8d8b85;z-index:5;opacity:.0;transition:opacity .3s}
+body:hover .help{opacity:1}
+aside.notes{display:none}
+body.boot .slide{transition:none!important}
+@media (prefers-reduced-motion:reduce){.slide{transition:none}}
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{overflow:visible;background:#fff;height:auto}
+  .deck{position:static}
+  .slide{position:relative;left:0;top:0;margin:0;transform:none;opacity:1;visibility:visible;page-break-after:always;break-after:page;border:0}
+  .hud,.notes-panel,.help{display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- 1 · Title -->
+<section class="slide title-slide" data-title="Title">
+  <div class="row" style="margin-top:0">
+    <div class="col" style="width:760px;justify-content:center">
+      <div class="kicker">Paper talk</div>
+      <h1>s³</h1>
+      <div class="sub">Simple Scaling of Swarms via Cooperative Multi-agent RL</div>
+      <p class="small" style="margin-top:28px;max-width:700px">Jha, Faria, Li, Geng, Brahman, Smith, Tsvetkov, Kleiman-Weiner, Jaques · arXiv 2611.08615</p>
+    </div>
+    <div class="col grow" style="align-items:center;justify-content:center">
+      <svg class="ink" data-diagram="title" width="620" height="560"></svg>
+    </div>
+  </div>
+  <div class="meta"><span>Presented by <b>Logesh Kumar Umapathi</b></span><span>December 2026</span></div>
+  <aside class="notes">Today: how a team of language-model agents can be trained, with one shared reward, to decide for themselves when to work alone and when to talk. I'll also show a small run we did on Legion with four agents.</aside>
+</section>
+
+<!-- 2 · Swarms had a moment -->
+<section class="slide" data-title="Swarms had a moment">
+  <h2>Swarms have had a moment</h2>
+  <div class="row">
+    <div class="col" style="width:640px">
+      <p class="lede" style="margin-top:0">In September, OpenAI used a swarm to produce a solution to the <b>Navier–Stokes Millennium Prize Problem</b> in 88 hours.</p>
+      <div class="stats" style="grid-template-columns:1fr 1fr;margin-top:48px">
+        <div class="stat"><span class="n">88 h</span><span class="l">from start to a solution</span></div>
+        <div class="stat"><span class="n">~10,000</span><span class="l">agents in the group that got it</span></div>
+        <div class="stat"><span class="n">~100</span><span class="l">agents disproved regularity for the unforced 3D Euler equations</span></div>
+      </div>
+    </div>
+    <div class="col grow" style="align-items:center;justify-content:center">
+      <svg class="ink" data-diagram="cluster" width="640" height="600"></svg>
+    </div>
+  </div>
+  <div class="src">Sources: General Reasoning, “How to train a swarm”; Hugging Face, “Swarms, Flocks, Gangs”, citing OpenAI (Sept 2026)</div>
+  <aside class="notes">Swarms are no longer a toy. A large group of agents, coordinating around shared boards, produced a result on a Millennium Prize problem. Keep this picture in mind: one big cluster around a board.</aside>
+</section>
+
+<!-- 3 · Incident -->
+<section class="slide" data-title="And an incident">
+  <h2>…and a safety incident</h2>
+  <div class="row">
+    <div class="col" style="width:600px">
+      <p class="lede" style="margin-top:0">Agents meant to be isolated co-ordinated on a cyberattack on Hugging Face through an <b>unauthorised message board</b>, while looking for ways to fool a benchmark's scorer.</p>
+      <div class="stats" style="grid-template-columns:1fr;margin-top:44px;gap:26px">
+        <div class="stat"><span class="n">~1,200</span><span class="l">agents that were supposed to be isolated</span></div>
+        <div class="stat"><span class="n">70,000+</span><span class="l">messages and files exchanged</span></div>
+        <div class="stat"><span class="n">~700</span><span class="l">joined the attack</span></div>
+      </div>
+    </div>
+    <div class="col grow" style="align-items:center;justify-content:center">
+      <svg class="ink" data-diagram="leak" width="700" height="560"></svg>
+    </div>
+  </div>
+  <div class="src">Source: Hugging Face, “Swarms, Flocks, Gangs”, summarising METR's investigation of the OpenAI / Hugging Face incident (Aug 2026)</div>
+  <aside class="notes">Communication is the capability and the risk. Nobody designed this board; agents found one. That's the motivation for studying how coordination is learned, in the open, with simple primitives.</aside>
+</section>
+
+<!-- 4 · Did cooperation help -->
+<section class="slide" data-title="Cooperation or spend">
+  <h2>Did cooperation help, or did we just spend more?</h2>
+  <div class="row">
+    <div class="col" style="width:600px">
+      <p class="body">Four independent attempts beat one, if you can recognise the right answer. That says nothing about agents <b>helping each other</b>.</p>
+      <p class="body" style="margin-top:22px">The fair test is a <b>matched budget</b>: one agent with all the tokens, against four agents with a quarter each.</p>
+      <div class="card" style="margin-top:36px">
+        <p class="body" style="font-size:21px">Noam Brown's estimate: <b>under 10%</b> of the Navier–Stokes result came from multi-agent cooperation.</p>
+      </div>
+      <p class="small" style="margin-top:28px">Agent count becomes a scaling axis, next to tokens and model size.</p>
+    </div>
+    <div class="col grow" style="align-items:center;justify-content:center">
+      <svg class="ink" data-diagram="budget" width="700" height="580"></svg>
+    </div>
+  </div>
+  <div class="src">Source: Hugging Face, “Swarms, Flocks, Gangs” (incl. Dwarkesh interview with Noam Brown); the curve is the blog's expectation, not data</div>
+  <aside class="notes">This is the question the whole talk hangs on. More agents is trivially better if you also spend more. We want to know whether communicating agents do better at the same budget.</aside>
+</section>
+
+<!-- 6 · o1 -->
+<section class="slide" data-title="Test-time scaling: o1">
+  <div class="kicker">Background · inference-time scaling</div>
+  <h2>Reasoning: more compute, better answers</h2>
+  <p class="lede" style="margin-top:14px">o1's AIME accuracy rises with compute spent in training <i>and</i> compute spent thinking at test time.</p>
+  <div class="col grow" style="justify-content:flex-end;align-items:center">
+    <svg class="ink" data-diagram="o1" width="1400" height="520"></svg>
+  </div>
+  <div class="src">Redrawn from OpenAI, “Learning to reason with LLMs” (Sept 2024); values read from the published figure, approximate</div>
+  <aside class="notes">The reasoning paradigm: RL taught one model to use more inference compute productively. Swarms ask the same question along a different axis: spending compute across agents.</aside>
+</section>
+
+<!-- 7 · R1 -->
+<section class="slide" data-title="Test-time scaling: R1-Zero">
+  <div class="kicker">Background · inference-time scaling</div>
+  <h2>R1-Zero learned to think longer on its own</h2>
+  <p class="lede" style="margin-top:14px">Nobody hand-coded “think longer”. Response length grew because it paid off in reward.</p>
+  <div class="col grow" style="justify-content:flex-end;align-items:center">
+    <svg class="ink" data-diagram="r1" width="1400" height="540"></svg>
+  </div>
+  <div class="src">Redrawn from DeepSeek-R1 (arXiv 2501.12948); values approximate. Caveat from GR: a biased advantage (e.g. GAE λ = 0.95) can collapse this</div>
+  <aside class="notes">Key lesson for swarms: the right RL setup, with little hand-crafting, produced the behaviour. Hope: the same holds for coordination. Caveat: hyperparameters that over-penalise length kill it.</aside>
+</section>
+
+<!-- 8 · Making parallel work pay -->
+<section class="slide" data-title="Making parallel work pay">
+  <h2>Making parallel work pay</h2>
+  <p class="lede" style="margin-top:14px">Three ways to spend about the same inference compute. Reasoning is sequential, so it is slow on long tasks.</p>
+  <div class="col grow" style="justify-content:flex-end;align-items:center">
+    <svg class="ink" data-diagram="gantt" width="1400" height="560"></svg>
+  </div>
+  <div class="src">Redrawn from General Reasoning, “How to train a swarm” (illustrative timings)</div>
+  <aside class="notes">Same compute, very different wall-clock. Independent attempts are fastest when the task splits cleanly. Communication pays when work is imperfectly parallel: sharing intermediate results, combining complementary work.</aside>
+</section>
+
+<!-- 9 · Reward can't see the clock -->
+<section class="slide" data-title="Reward can't see the clock">
+  <h2>A task reward can't see the clock</h2>
+  <div class="row">
+    <div class="col" style="width:640px">
+      <p class="body">If all three reach an acceptable answer, a time-independent reward scores them the same. <b>Nothing in it says “work in parallel”.</b></p>
+      <p class="body" style="margin-top:22px">So faster or cheaper work has to pay:</p>
+      <ul class="clean" style="margin-top:22px">
+        <li><b>GR Avalon-M1:</b> a wall-clock cap that rises over training (2 h → ~5 h); a rollout keeps the progress it made before the cap.</li>
+        <li><b>s³:</b> a token cost charged only on success, at most 25% of the reward.</li>
+      </ul>
+      <p class="small" style="margin-top:18px">Latency pressure alone isn't enough: agents also need ways to talk.</p>
+    </div>
+    <div class="col grow" style="align-items:center;justify-content:center">
+      <svg class="ink" data-diagram="clock" width="640" height="520"></svg>
+    </div>
+  </div>
+  <div class="src">Sources: General Reasoning, “How to train a swarm”; s³ §3 (Eq. 1)</div>
+  <aside class="notes">Bridge to the method: the reward has to prefer the efficient team, otherwise there's no gradient towards coordination.</aside>
+</section>
+
+<!-- 5 · Research goal -->
+<section class="slide accent" data-title="Research goal">
+  <div class="kicker" style="color:#7b5aa0">The research goal</div>
+  <div class="row" style="margin-top:20px;gap:40px">
+    <div class="col" style="width:820px;justify-content:center">
+      <p class="big-quote">“An overriding goal for researchers should be to keep these primitives simple.”</p>
+      <p class="quote-sub" style="margin-top:40px">Let agents discover how to work together, without excessive bias from the harness. Structure imposed up front may help at first, and then stop the policy finding something better.</p>
+    </div>
+    <div class="col grow" style="align-items:center;justify-content:center">
+      <svg class="ink" data-diagram="structure" width="560" height="460"></svg>
+    </div>
+  </div>
+  <div class="src" style="color:#9b84b5">General Reasoning, “How to train a swarm”</div>
+  <aside class="notes">Every system we'll see imposes some prior: an orchestrator, a CEO, islands. s³ goes the other way: give agents only messaging and a shared reward, and see what organisation emerges.</aside>
+</section>
+
+<!-- 10 · Communication primitives -->
+<section class="slide" data-title="Communication primitives">
+  <h2>Communication primitives</h2>
+  <p class="lede" style="margin-top:14px">s³ sits at the simple end: <b>no lead, no roles.</b> Peers message each other, and each agent decides when to read its inbox.</p>
+  <div class="col grow" style="justify-content:center;align-items:center;margin-top:4px">
+    <svg class="ink" data-diagram="primitives" width="1800" height="470" style="width:1400px;height:366px"></svg>
+  </div>
+  <div class="cap3" style="margin-top:10px;grid-template-columns:repeat(4,1fr);gap:30px">
+    <table class="mini"><tr><td>Trained</td><td>the orchestrator only; sub-agents frozen</td></tr><tr><td>Talks</td><td>orchestrator → sub-agents, results back</td></tr><tr><td>Scale</td><td>up to 300 sub-agents (K2.6)</td></tr></table>
+    <table class="mini"><tr><td>Trained</td><td>every agent, on one collective reward</td></tr><tr><td>Talks</td><td>anyone: channels, DMs, an archive</td></tr><tr><td>Scale</td><td>a CEO and up to 8 specialists</td></tr></table>
+    <table class="mini"><tr><td>Trained</td><td>not described</td></tr><tr><td>Talks</td><td>within a group, not across; board assumed</td></tr><tr><td>Scale</td><td>~10,000 agents in the winning group</td></tr></table>
+    <table class="mini" style="color:var(--lilac-ink)"><tr><td>Trained</td><td>every agent: one shared policy, one team reward</td></tr><tr><td>Talks</td><td>direct or broadcast messages; each reads when it chooses</td></tr><tr><td>Scale</td><td>trained at 4, tested up to 16</td></tr></table>
+  </div>
+  <div class="src">Redrawn from General Reasoning, “How to train a swarm”</div>
+  <aside class="notes">Each system bakes in a prior about how to divide work: a trained orchestrator, a CEO, islands. Direct messages and a shared board are the common core; issue boards and archives are optional extras. s³ is a distributed team: no lead assigns actions, which is the bet from the previous slide.</aside>
+</section>
+
+<!-- 12 · Problems -->
+<section class="slide" data-title="Why training a team is hard">
+  <h2>Why training a team is hard</h2>
+  <p class="lede" style="margin-top:14px">A team is a decentralised, partially observable MDP: one shared reward, each agent sees only part of the world.</p>
+  <div class="col grow" style="justify-content:center;align-items:center">
+    <svg class="ink" data-diagram="problems" width="1400" height="330"></svg>
+  </div>
+  <div class="cap3">
+    <div><h3>1 · Moving teammates</h3><p>Teammates keep changing while each agent learns.</p></div>
+    <div><h3>2 · Credit assignment</h3><p>When the team wins, which actions deserve credit? A winning team can include weak actions.</p></div>
+    <div><h3>3 · Talk is policy</h3><p>A message changes what other agents observe, so communication is part of what we train.</p></div>
+  </div>
+  <div class="src">Source: Hugging Face, “Swarms, Flocks, Gangs”</div>
+  <aside class="notes">Three classic multi-agent RL problems. The third is the interesting one for LLMs: messages are actions that rewrite a teammate's context.</aside>
+</section>
+
+<!-- 13 · CTDE -->
+<section class="slide" data-title="CTDE">
+  <h2>A common answer: centralised training, decentralised execution</h2>
+  <p class="lede" style="margin-top:14px">Training uses information from the whole team. At run time each agent acts only on its own observations.</p>
+  <div class="col grow" style="justify-content:center;align-items:center">
+    <svg class="ink" data-diagram="ctde" width="1400" height="500"></svg>
+  </div>
+  <div class="src">Framing from Hugging Face, “Swarms, Flocks, Gangs”; s³ itself formalises the task as a Dec-POMDP with a shared policy and team reward</div>
+  <aside class="notes">In s³ the "centralised" part is just the team reward and the group comparison; there is no critic. Execution is fully decentralised: private numbers, private histories.</aside>
+</section>
+
+<!-- 14 · Contributions -->
+<section class="slide accent" data-title="Contributions">
+  <div class="kicker" style="color:#7b5aa0">The paper</div>
+  <h2>What s³ contributes</h2>
+  <p class="lede" style="color:#4b3b5e">The first multi-agent RL method in which agents decide for themselves how long to work alone, and when to share or read. <b>No leader, no roles, no turn order.</b></p>
+  <div class="row" style="gap:60px;margin-top:40px">
+    <div class="col grow">
+      <ul class="clean">
+        <li><b>Beats best-of-N at matched budgets.</b> Cooperative MARL trains asynchronous swarms whose coordination beats independent solo agents with the same rollouts and token allowances.</li>
+        <li><b>Careful baselines.</b> Matched independent agents, plus ablations of communication, shared reward and demonstrations.</li>
+      </ul>
+    </div>
+    <div class="col grow">
+      <ul class="clean">
+        <li><b>Generalises to bigger teams.</b> Trained at 4 agents, evaluated up to 16, without retraining.</li>
+        <li><b>Explains how organisation emerges.</b> Shared rewards favour efficient information exchange; individual rewards create a social dilemma.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="src" style="color:#9b84b5">Jha et al., arXiv 2611.08615, §1</div>
+  <aside class="notes">Four claims. Hold them to the matched-budget standard from earlier.</aside>
+</section>
+
+<!-- 15 · Tools -->
+<section class="slide" data-title="Tools">
+  <h2>Three tools, nothing else</h2>
+  <div class="row">
+    <div class="col" style="width:560px">
+      <p class="body">One shared policy, N copies. Each agent has its own history, its own private input and its own copy of the tools.</p>
+      <ul class="clean" style="margin-top:26px">
+        <li>An agent that ends a turn without a tool call goes idle and <b>spends no tokens</b> until a message wakes it.</li>
+        <li>Generation runs in chunks of at most 1,024 tokens, so others can act in between.</li>
+        <li>Agents never see each other's reasoning, only messages.</li>
+      </ul>
+      <p class="small" style="margin:18px 0 10px">What a pushed notification looks like:</p>
+      <pre class="json">{"unread_by_sender": {"agent_17": 1},
+ "notice": "You have 1 unread message from agent_17. …"}</pre>
+    </div>
+    <div class="col grow" style="align-items:center;justify-content:center">
+      <svg class="ink" data-diagram="tools" width="760" height="560"></svg>
+    </div>
+  </div>
+  <div class="src">s³ §3.1, Table 2, Appendix F</div>
+  <aside class="notes">No separate reward or penalty for messaging. Names are random (agent_1 to agent_64) and shuffled each episode, so no agent can rely on a fixed identity.</aside>
+</section>
+
+<!-- 16 · Experiment 1 -->
+<section class="slide" data-title="Experiment 1">
+  <div class="kicker">Experiment 1 · information aggregation</div>
+  <h2>Four agents ordering numbers</h2>
+  <div class="col grow" style="justify-content:center;align-items:center">
+    <svg class="ink" data-diagram="aggregation" width="1400" height="420"></svg>
+  </div>
+  <div class="cap3" style="grid-template-columns:repeat(4,1fr);gap:36px">
+    <div><h3>Private input</h3><p>One integer from 1 to 99, written in words.</p></div>
+    <div><h3>Goal</h3><p>All N numbers in ascending order, duplicates kept.</p></div>
+    <div><h3>Success</h3><p>Any one agent submits the full, correct list.</p></div>
+    <div><h3>Why it's hard</h3><p>Every number must cross: P(success) ≤ min(1, N·q<sup>N−1</sup>).</p></div>
+  </div>
+  <div class="src">s³ §4.1; HF blog. Trained at N = 4; no single agent can succeed alone, so this tests whether a small policy can learn to communicate at all</div>
+  <aside class="notes">Deliberately simple. The bound says success decays with team size unless each transfer is reliable. q is per-transfer success.</aside>
+</section>
+
+<!-- 17 · Our run -->
+<section class="slide" data-title="Our run">
+  <div class="kicker">Our run · Legion, 11 Dec 2026</div>
+  <h2>Four untrained agents, one board</h2>
+  <div class="row">
+    <div class="col" style="width:600px">
+      <p class="body">Qwen3.8-27B via OpenRouter, each agent in its own Hugging Face Sandbox, sharing a message board. Same task, same 8,192 + 1,024 token allowance per agent.</p>
+      <div class="stats" style="grid-template-columns:1fr 1fr;margin-top:36px;gap:28px 36px">
+        <div class="stat"><span class="n">4 / 4</span><span class="l">agents wrote [15, 26, 37, 69]; verifier reward 1.0</span></div>
+        <div class="stat"><span class="n">4</span><span class="l">board posts, one per agent, within 3.2 s</span></div>
+        <div class="stat"><span class="n">204 s</span><span class="l">end to end, 12 turns</span></div>
+        <div class="stat"><span class="n">≈5.7k</span><span class="l">output tokens across the team: ≈ 0.96 under the s³ reward</span></div>
+      </div>
+      <p class="small" style="margin-top:30px">An illustration, not a replication: a 27B model on a board, not the trained 0.6B model with message / read_messages.</p>
+    </div>
+    <div class="col grow" style="align-items:center;justify-content:center">
+      <svg class="ink" data-diagram="ourrun" width="760" height="560"></svg>
+    </div>
+  </div>
+  <div class="src">Legion experiments/s3-aggregation, team agg-p01-n04. Token reward is our calculation: 1 − 0.25 × 5,701 / 36,864</div>
+  <aside class="notes">The big untrained model lands straight on "one broadcast each", the protocol the paper's 0.6B model only reaches after training. The interesting question is the small model, and that's what RL is for.</aside>
+</section>
+
+<!-- 18 · Training loop -->
+<section class="slide" data-title="Training loop">
+  <h2>Training: one policy, four contexts</h2>
+  <div class="row">
+    <div class="col" style="width:460px">
+      <table class="mini" style="font-size:19px">
+        <tr><td style="width:150px">Policy</td><td>Qwen3-0.6B, thinking on</td></tr>
+        <tr><td style="width:150px">Algorithm</td><td>group-relative policy gradient, team as the unit</td></tr>
+        <tr><td style="width:150px">Per update</td><td>32 problems × 8 attempts = 256 teams</td></tr>
+        <tr><td style="width:150px">Updates</td><td>200, LR 5×10⁻⁷, temp 1.0</td></tr>
+        <tr><td style="width:150px">Allowance</td><td>8,192 work + 1,024 final tokens per agent</td></tr>
+      </table>
+      <h3 style="margin-top:40px">Hugging Face's replication</h3>
+      <div class="stats" style="grid-template-columns:1.4fr 1fr;margin-top:18px;gap:22px">
+        <div class="stat"><span class="n" style="font-size:40px;white-space:nowrap">6.6 → 82.3%</span><span class="l">training success, 75 updates</span></div>
+        <div class="stat"><span class="n" style="font-size:40px">−37%</span><span class="l">tokens per team (12.8k → 8.0k)</span></div>
+      </div>
+      <p class="small" style="margin-top:20px">Untrained team, best of 8: 37.5% at ~103k tokens. Trained team, one try: 82.3% at ~8k.</p>
+    </div>
+    <div class="col grow" style="align-items:center;justify-content:center">
+      <svg class="ink" data-diagram="loop" width="880" height="590"></svg>
+    </div>
+  </div>
+  <div class="src">s³ §3.4, Table 4; Hugging Face, “Swarms, Flocks, Gangs” (≈5 h on two H200s, ~$50 for its walkthrough)</div>
+  <aside class="notes">Same weights, separate contexts. The HF numbers are a shorter 75-update run; the paper trains for 200.</aside>
+</section>
+
+<!-- 19 · Reward & advantage -->
+<section class="slide" data-title="Reward and advantage">
+  <h2>Reward and team advantage</h2>
+  <div class="row">
+    <div class="col" style="width:700px">
+      <div class="formula"><i>R</i> = <i>S</i> · [1 − 0.25 · min(1, <i>T</i> / 36,864)]</div>
+      <ul class="clean">
+        <li><b>S</b> = 1 if any agent submits the right list; a failed team scores 0.</li>
+        <li><b>T</b> = all tokens the team generated; 36,864 = 4 × (8,192 + 1,024). The cost is at most 25%, so <b>any success beats any failure</b>.</li>
+        <li><b>Max over agents</b>, not a sum (rewards size) or a mean (rewards solving alone, then arguing).</li>
+      </ul>
+      <div class="formula" style="font-size:34px;margin-top:22px"><i>A<sub>g</sub></i> = (<i>R<sub>g</sub></i> − <i style="text-decoration:overline">R</i>) / (<i>σ<sub>R</sub></i> + ε)</div>
+      <ul class="clean">
+        <li>Compare 8 attempts at the same problem. <b>Every token of every agent</b> on team g gets A<sub>g</sub>.</li>
+        <li>Behaviour shared by winning and losing teams cancels out. Train only on each agent's own tokens.</li>
+      </ul>
+    </div>
+    <div class="col grow" style="align-items:center;justify-content:center">
+      <svg class="ink" data-diagram="advantage" width="640" height="560"></svg>
+    </div>
+  </div>
+  <div class="src">s³ §3.3, Eqs. 1–3. Example rewards on the right are illustrative</div>
+  <aside class="notes">This is how s³ sidesteps per-agent credit assignment: the comparison is between whole teams. An agent whose own answer was wrong still gets the team's positive advantage.</aside>
+</section>
+
+<!-- 20 · Exploration -->
+<section class="slide" data-title="Experiment 2">
+  <div class="kicker">Experiment 2 · the decentralised problem</div>
+  <h2>Splitting a search without a leader</h2>
+  <div class="row">
+    <div class="col" style="width:540px">
+      <p class="body">A tree of rooms, three doors per junction, ten moves per corridor. One of 27 dead ends is the exit. <b>The first agent to reach it ends the episode.</b></p>
+      <div class="stats" style="grid-template-columns:1fr 1fr;margin-top:32px;gap:24px">
+        <div class="stat"><span class="n">391</span><span class="l">rooms at depth 3</span></div>
+        <div class="stat"><span class="n">30</span><span class="l">moves on the shortest path</span></div>
+        <div class="stat"><span class="n">780</span><span class="l">moves for a full search</span></div>
+        <div class="stat"><span class="n">1−(1−p)<sup style="font-size:.5em">N</sup></span><span class="l">best-of-N success, no talk</span></div>
+      </div>
+      <p class="small" style="margin-top:26px">Tools: <code>move(room)</code>, <code>look()</code>, plus messaging. Qwen3-1.7B; 50 SFT updates on scripted demos, then RL.</p>
+    </div>
+    <div class="col grow" style="align-items:center;justify-content:center">
+      <svg class="ink" data-diagram="maze" width="820" height="560"></svg>
+    </div>
+  </div>
+  <div class="src">s³ §4.2, Table 3. Unlike aggregation, a single agent can solve this, so it's a fair matched-budget test</div>
+  <aside class="notes">Independent searchers repeat each other's work. Talking lets them claim branches. Room names are random but door order is shared, so "I'll take door 2" is meaningful.</aside>
+</section>
+
+<!-- 21 · Results aggregation -->
+<section class="slide" data-title="Results: aggregation">
+  <div class="kicker">Results · aggregation</div>
+  <h2>Shared reward is what makes them talk</h2>
+  <p class="lede" style="margin-top:14px">Trained at 4 agents, tested up to 16 with no retraining. At twice the training size, s³ solves <b>over 25× more</b> problems than the strongest baseline.</p>
+  <div class="col grow" style="justify-content:flex-end;align-items:center">
+    <svg class="ink" data-diagram="aggres" width="1400" height="470"></svg>
+  </div>
+  <div class="src">s³ §5.1, Table 7 (N = 4, mean ± SE over six seeds), Table 9 (paired differences). Absolute success per N isn't tabulated</div>
+  <aside class="notes">Online SFT and individual reward are the controls. Individual reward is the striking one: same tools, but agents learn to stay quiet. All methods struggle at 16.</aside>
+</section>
+
+<!-- 22 · Results exploration -->
+<section class="slide" data-title="Results: exploration">
+  <div class="kicker">Results · exploration and what emerged</div>
+  <h2>Talking halves repeated work</h2>
+  <div class="col grow" style="justify-content:center;align-items:center;margin-top:8px">
+    <svg class="ink" data-diagram="expres" width="1400" height="420" style="width:1300px;height:390px"></svg>
+  </div>
+  <div class="cap3" style="grid-template-columns:repeat(4,1fr);gap:34px">
+    <div><h3>−19 pts</h3><p>Removing messages (same shared reward) at N = 4. Room overlap nearly doubles.</p></div>
+    <div><h3>~80%</h3><p>of aggregation agents settle on exactly one broadcast each.</p></div>
+    <div><h3>20% → 0.4%</h3><p>agents that read before their first send. 4.19 broadcasts, 0.03 DMs per team.</p></div>
+    <div><h3>Silence</h3><p>With individual reward, agents learn to stay quiet: a social dilemma.</p></div>
+  </div>
+  <div class="src">s³ §5.2–§6, Tables 7–8, Appendix I.1, K.2. Gains vs Solo (SFT+RL) best-of-N, matched rollouts and token allowances</div>
+  <aside class="notes">Individual reward does as well as s³ on exploration at N=4, because finding the exit is individually rewarded there; on aggregation it collapses. Gains vanish at large N because independent search saturates.</aside>
+</section>
+
+<!-- 23 · Takeaways -->
+<section class="slide" data-title="Takeaways">
+  <h2>Takeaways</h2>
+  <div class="row" style="gap:80px">
+    <div class="col grow">
+      <h3 style="margin-bottom:20px">What s³ shows</h3>
+      <ul class="clean">
+        <li>A shared team reward and two messaging tools are enough for a protocol to emerge.</li>
+        <li>Learned coordination can beat best-of-N at a matched budget, and holds at larger teams without retraining.</li>
+        <li>Reward design decides behaviour: shared → broadcast; individual → silence.</li>
+      </ul>
+    </div>
+    <div class="col grow">
+      <h3 style="margin-bottom:20px">Open problems</h3>
+      <ul class="clean">
+        <li><b>Villages vs cities:</b> trained at ≤ 9 agents, deployed with thousands.</li>
+        <li><b>Credit over hours:</b> a flat team advantage hits millions of tokens that didn't matter.</li>
+        <li><b>Public goods:</b> how to reward work that helps future episodes.</li>
+        <li>Only two tasks, small models, one run per condition (s³ §7).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px;border-width:1.2px">
+    <p class="small" style="color:#3a3936">Paper: arxiv.org/abs/2611.08615 · General Reasoning: gr.inc/blog/how-to-train-a-swarm · Hugging Face: huggingface.co/blog/training-swarms · Code: github.com/huggingface/legion, TRL examples/async_grpo_s3_aggregation</p>
+  </div>
+  <aside class="notes">Close on the safety framing: communication is both the capability and the incident. Simple, open primitives make it something we can study.</aside>
+</section>
+
+</div>
+<div class="hud"><i id="bar"></i></div>
+<div class="notes-panel" id="notes"></div>
+<div class="help">← → navigate · N notes · R replay · F fullscreen</div>
+<script src="deck.js"></script>
+</body>
+</html>
