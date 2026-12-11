@@ -318,48 +318,174 @@ D.r1 = k => {
   k.poly(L.map(([s, v]) => [a2.sx(s), a2.sy(v)]), { c: C.rust, w: 1.6, dur: 2200 });
 };
 
-D.gantt = k => {
-  const X0 = 250, X1 = 1340, sx = m => X0 + (X1 - X0) * m / 100;
-  const bar = (row, y, a, b, c, at, dur) => k.line(sx(a), y, sx(b), y, { c, w: 14, cap: 'round', at, dur, step: 0 });
-  const label = (y, s, at) => k.text(225, y + 6, s, { a: 'end', size: 18, c: '#3a3936', at, step: 0 });
-  const head = (y, s, mins, at) => { k.text(20, y, s, { size: 20, wt: 600, at, step: 0 }); k.text(20 + s.length * 10.6 + 22, y, mins, { size: 19, c: C.muted, at, step: 0 }); };
-  // grid + axis
-  [0, 25, 50, 75, 100].forEach(m => {
-    k.line(sx(m), 50, sx(m), 515, { c: C.grid, w: 1.1, at: 0, step: 0, dur: 400 });
-    k.text(sx(m), 545, m === 100 ? '100 min' : String(m), { a: 'middle', size: 16, c: C.muted, at: 0, step: 0 });
-  });
-  k.text(225, 545, 'elapsed', { a: 'end', size: 16, c: C.muted, at: 0, step: 0 });
-  // 1. extended reasoning
-  head(32, 'Extended reasoning', '100 minutes', 0.1);
-  label(72, 'Agent', 0.1); bar(0, 72, 0, 100, C.ink, 0.2, 1700);
-  k.diamond(sx(100), 72, 9, { at: 1.9, step: 0 }); k.text(sx(100) - 14, 52, 'answer', { a: 'end', size: 16, c: C.muted, at: 1.9, step: 0 });
-  // 2. independent attempts
-  const t2 = 2.2;
-  head(132, 'Independent attempts, then selection', '28 minutes', t2);
-  [0, 1, 2, 3].forEach(i => { label(170 + i * 34, 'Attempt ' + (i + 1), t2); bar(0, 170 + i * 34, 0, 24, C.slate, t2 + 0.1 + i * 0.06, 700); });
-  label(306, 'Selection', t2);
-  [0, 1, 2, 3].forEach(i => k.curve(sx(24) + 8, 170 + i * 34, sx(24) + 16, 290, sx(24) + 4, 300, { c: C.slate, w: 1.2, at: t2 + 0.9, step: 0, dur: 300 }));
-  bar(0, 306, 24, 28, C.slate, t2 + 1.05, 300);
-  k.diamond(sx(28) + 10, 306, 9, { at: t2 + 1.35, step: 0 }); k.text(sx(28) + 28, 312, 'answer', { size: 16, c: C.muted, at: t2 + 1.35, step: 0 });
-  // 3. communicating organisation
-  const t3 = 3.9, rows = { CEO: 380, Investigator: 414, Builder: 448, Tester: 482 };
-  head(350, 'A communicating organisation', '46 minutes', t3);
-  Object.entries(rows).forEach(([n, y]) => label(y, n, t3));
-  bar(0, rows.CEO, 0, 8, C.ink, t3 + 0.1, 400);
-  [['Investigator', 8, 29], ['Builder', 9, 37], ['Tester', 10, 35]].forEach(([n, a, b], i) => {
-    k.curve(sx(8) + 4, rows.CEO + 6, sx(a) - 22, (rows.CEO + rows[n]) / 2, sx(a), rows[n], { c: C.rust, w: 1.3, dash: '2 5', at: t3 + 0.5 + i * 0.08, step: 0 });
-    bar(0, rows[n], a, b, C.rust, t3 + 0.6 + i * 0.08, 1100);
-  });
-  const msg = (m, fromRow, toRow, at) => {
-    const y1 = rows[fromRow], y2 = rows[toRow], dir = Math.sign(y2 - y1);
-    k.arrow(sx(m), y1 + dir * 10, sx(m), y2 - dir * 11, { c: C.rust, w: 1.6, head: 7, at, step: 0 });
+D.marina = k => {
+  /* Marina Beach at sunrise with the Chennai lighthouse: sea in perspective, sun glitter, kattumarams,
+     a kite flyer, footprints, and a banded triangular-plan tower with gallery, lantern and beam. */
+  const H = 615, r = rng(23), INK = '#4a4843';
+  const seaEnd = 1340;
+  k.step = 0;
+  // --- horizon, sun and its glitter path
+  k.line(0, H, 1600, H, { c: C.grey, w: 1.2, at: 0, dur: 1500 });
+  const SX = 720;
+  k.path(`M${SX - 58} ${H}A58 58 0 0 1 ${SX + 58} ${H}`, { c: C.rust, w: 1.8, at: 0.3, dur: 900 });
+  [76, 96].forEach((R, i) => k.path(`M${SX - R} ${H}A${R} ${R} 0 0 1 ${SX + R} ${H}`, { c: C.rust, w: 1, op: .35 - i * .12, dash: '2 7', at: 0.7 + i * 0.1 }));
+  for (let j = 0; j < 9; j++) {
+    const y = H + 8 + j * 9 + j * j * 0.6, half = 64 - j * 6;
+    for (let x = SX - half; x < SX + half; x += 14 + r() * 8) k.line(x, y, x + 6 + r() * 6, y, { c: C.rust, w: 1.3, op: .7, at: 0.9 + j * 0.05 });
+  }
+  // --- distant ship and two kattumarams under sail
+  const ship = (x, at) => { k.path(`M${x - 30} ${H - 2}L${x + 34} ${H - 2}L${x + 28} ${H - 8}L${x - 34} ${H - 8}Z`, { c: INK, w: 1.2, at }); k.rect(x + 2, H - 16, 16, 8, { r: 1, c: INK, w: 1.1, at: at + 0.1 }); k.line(x + 8, H - 16, x + 8, H - 24, { c: INK, w: 1, at: at + 0.15 }); };
+  ship(1130, 1.0);
+  const sail = (x, y, s, at) => {
+    k.path(`M${x - 34 * s} ${y - 4 * s}Q${x} ${y + 6 * s} ${x + 38 * s} ${y - 8 * s}`, { c: INK, w: 1.5, at });
+    k.line(x - 30 * s, y - 1 * s, x + 34 * s, y - 5 * s, { c: INK, w: 1, at: at + 0.05 });
+    k.line(x - 2 * s, y - 3 * s, x + 4 * s, y - 64 * s, { c: INK, w: 1.3, at: at + 0.1 });
+    k.path(`M${x + 4 * s} ${y - 64 * s}Q${x + 30 * s} ${y - 36 * s} ${x + 30 * s} ${y - 10 * s}L${x - 2 * s} ${y - 8 * s}Z`, { c: C.rust, w: 1.4, fill: C.rustWash, at: at + 0.15 });
   };
-  msg(16, 'Investigator', 'Builder', t3 + 1.0); msg(20, 'Builder', 'Tester', t3 + 1.15); msg(25, 'Tester', 'Builder', t3 + 1.3);
-  msg(29, 'Investigator', 'CEO', t3 + 1.5); msg(35, 'Tester', 'CEO', t3 + 1.65); msg(37, 'Builder', 'CEO', t3 + 1.8);
-  bar(0, rows.CEO, 37, 46, C.ink, t3 + 1.95, 500);
-  k.diamond(sx(46) + 10, rows.CEO, 9, { at: t3 + 2.5, step: 0 }); k.text(sx(46) + 28, rows.CEO + 6, 'answer', { size: 16, c: C.muted, at: t3 + 2.5, step: 0 });
+  sail(250, H + 10, 0.75, 1.1); sail(420, H + 6, 0.55, 1.25);
+  // --- sea: rows of wavelets, small and dense at the horizon, larger towards the shore
+  for (let i = 0; i < 9; i++) {
+    const y = H + 14 + 3 * i + 1.15 * i * i, amp = 1.6 + i * 0.75, len = 9 + i * 3.2;
+    let x = r() * 40;
+    while (x < seaEnd) {
+      if (Math.abs(x - SX) > 80 - i * 4 || i > 6) {
+        const n = 1 + Math.floor(r() * 3);
+        let d = `M${x.toFixed(1)} ${y.toFixed(1)}`;
+        for (let q = 0; q < n; q++) d += `q${(len / 2).toFixed(1)} ${(-amp).toFixed(1)} ${len.toFixed(1)} 0`;
+        k.path(d, { c: i < 3 ? C.faint : '#c9c4b8', w: 1 + i * 0.07, at: 0.5 + i * 0.09 + r() * 0.25 });
+        x += n * len;
+      }
+      x += 24 + r() * (70 + i * 10);
+    }
+  }
+  // --- breaking wave with curls, then the wet-sand line
+  let crest = 'M0 726';
+  for (let x = 0; x < seaEnd + 120; x += 64) crest += `c18 -10 40 -12 52 -2c4 4 -2 9 -7 6c10 2 13 -2 19 -4`;
+  k.path(crest, { c: C.grey, w: 1.5, at: 1.5, dur: 1600 });
+  let foam = 'M0 738'; for (let x = 0; x < 1600; x += 22) foam += `q11 ${3 + r() * 3} 22 0`;
+  k.path(foam, { c: C.faint, w: 1.1, at: 1.8, dur: 1200 });
+  k.path('M0 752C360 760 720 744 1040 756S1440 748 1600 742', { c: C.grey, w: 1.2, dash: '1 6', at: 1.9 });
+  // --- sand: stipple and a trail of footprints
+  for (let i = 0; i < 150; i++) { const y = 770 + Math.pow(r(), 0.8) * 125; k.dot(r() * 1590 + 5, y, 0.9 + r() * 0.9, { c: '#d2ccbf', at: 2.0 + r() * 0.5 }); }
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8, x = 470 + t * 300, y = 892 - t * 120 + Math.sin(t * 5) * 6, side = i % 2 ? 1 : -1;
+    k.path(`M${x + side * 6} ${y - 6}a3.2 5.4 -20 1 0 0.1 0`, { c: '#bdb6a8', w: 1.1, at: 2.2 + i * 0.06 });
+  }
+  // --- a kattumaram pulled up on the sand, its net, and a fisherman
+  const BX = 930, BY = 836;
+  [0, 7, 14].forEach((dy, i) => k.path(`M${BX - 120} ${BY + dy - 8}C${BX - 60} ${BY + dy + 2} ${BX + 60} ${BY + dy + 2} ${BX + 112} ${BY + dy - 10}Q${BX + 130} ${BY + dy - 18} ${BX + 132} ${BY + dy - 30}`, { c: INK, w: 1.5, at: 2.4 + i * 0.08 }));
+  [-80, -10, 60].forEach((dx, i) => k.line(BX + dx, BY - 9, BX + dx + 2, BY + 18, { c: C.rust, w: 1.4, at: 2.7 + i * 0.05 }));
+  k.line(BX - 140, BY - 30, BX + 70, BY - 52, { c: INK, w: 1.3, at: 2.8 });
+  k.path(`M${BX - 110} ${BY - 33}Q${BX - 20} ${BY - 60} ${BX + 50} ${BY - 50}Q${BX - 20} ${BY - 40} ${BX - 110} ${BY - 33}Z`, { c: C.rust, w: 1.2, fill: C.rustWash, at: 2.85 });
+  const NX = 1110, NY = 852;
+  k.path(`M${NX - 46} ${NY}Q${NX - 30} ${NY - 34} ${NX} ${NY - 36}Q${NX + 34} ${NY - 34} ${NX + 48} ${NY}`, { c: INK, w: 1.3, at: 3.0 });
+  for (let j = -3; j <= 3; j++) k.line(NX + j * 12 - 8, NY - 2, NX + j * 10 + 6, NY - 30 + Math.abs(j) * 6, { c: '#c9c4b8', w: 0.9, at: 3.05 });
+  const person = (x, y, s, at, armUp) => {
+    k.circle(x, y - 62 * s, 7 * s, { c: INK, w: 1.4, at });
+    k.line(x, y - 54 * s, x, y - 24 * s, { c: INK, w: 1.5, at: at + 0.05 });
+    k.path(`M${x - 9 * s} ${y}L${x} ${y - 24 * s}L${x + 9 * s} ${y}`, { c: INK, w: 1.5, at: at + 0.1 });
+    k.path(armUp ? `M${x - 12 * s} ${y - 34 * s}L${x} ${y - 48 * s}L${x + 14 * s} ${y - 66 * s}` : `M${x - 12 * s} ${y - 32 * s}L${x} ${y - 48 * s}L${x + 12 * s} ${y - 32 * s}`, { c: INK, w: 1.4, at: at + 0.12 });
+  };
+  person(1048, 830, 1, 3.1, false);
+  // --- a child flying a kite over the water
+  person(300, 860, 0.8, 3.0, true);
+  const KX = 168, KY = 548;
+  k.path(`M${300 + 11} ${860 - 53}Q240 700 ${KX + 8} ${KY + 20}`, { c: C.grey, w: 0.9, at: 3.2, dur: 900 });
+  k.path(`M${KX} ${KY - 18}L${KX + 15} ${KY}L${KX} ${KY + 22}L${KX - 15} ${KY}Z`, { c: C.rust, w: 1.4, fill: C.rustWash, at: 3.5 });
+  k.line(KX, KY - 18, KX, KY + 22, { c: C.rust, w: 1, at: 3.55 }); k.line(KX - 15, KY, KX + 15, KY, { c: C.rust, w: 1, at: 3.55 });
+  k.path(`M${KX} ${KY + 22}q-10 10 0 18q10 8 0 18q-8 8 -2 14`, { c: C.rust, w: 1, at: 3.6 });
+  // --- gulls heading out to sea
+  [[1000, 560, 1], [1032, 545, .9], [1064, 532, .8], [1030, 576, .85], [1180, 572, .7]].forEach(([x, y, s], i) =>
+    k.path(`M${x - 13 * s} ${y + 2 * s}q7 -9 13 -1q6 -8 13 1`, { c: INK, w: 1.3, at: 3.3 + i * 0.07 }));
+  // --- the lighthouse: triangular plan, front edge towards us, so its bands read as shallow chevrons
+  const LX = 1468, base = 800, top = 214, at0 = 3.6;
+  const L = y => LX - (24 + 18 * (y - top) / (base - top)), R = y => LX + (19 + 15 * (y - top) / (base - top));
+  const sag = 7;
+  k.path(`M${L(base)} ${base - sag}L${L(top)} ${top - sag}L${LX} ${top}L${LX} ${base}Z`, { c: C.ink, w: 1.8, fill: C.paper, at: at0, dur: 1100 });
+  k.path(`M${LX} ${base}L${LX} ${top}L${R(top)} ${top - sag + 2}L${R(base)} ${base - sag + 2}Z`, { c: C.ink, w: 1.8, fill: C.paper, at: at0 + 0.1, dur: 1100 });
+  [0.35, 0.68].forEach((t, i) => k.line(LX + t * (R(base) - LX), base - 2, LX + t * (R(top) - LX), top + 2, { c: C.faint, w: 1.1, at: at0 + 0.5 + i * 0.05 }));
+  const band = (y1, y2, at) => {
+    k.path(`M${L(y1)} ${y1 - sag}L${LX} ${y1}L${R(y1)} ${y1 - sag + 2}L${R(y2)} ${y2 - sag + 2}L${LX} ${y2}L${L(y2)} ${y2 - sag}Z`, { c: C.rust, w: 1.3, fill: C.rustWash, at });
+    k.line(LX, y1, LX, y2, { c: C.rust, w: 1.3, at });
+  };
+  [[262, 318], [384, 440], [506, 562], [628, 684]].forEach(([a, b], i) => band(a, b, at0 + 0.7 + i * 0.1));
+  [236, 350, 472, 594, 716].forEach((y, i) => k.rect(LX - 17, y, 7, 16, { r: 1.5, c: C.ink, w: 1.1, at: at0 + 1.1 + i * 0.04 }));
+  // gallery slab, railing, lantern room, dome, finial
+  const GL = LX - 52, GR = LX + 46, GY = top - 4;
+  k.path(`M${GL} ${GY - 6}L${LX} ${GY + 2}L${GR} ${GY - 4}L${GR} ${GY - 12}L${LX} ${GY - 6}L${GL} ${GY - 14}Z`, { c: C.ink, w: 1.5, fill: C.paper, at: at0 + 1.3 });
+  for (let x = GL + 4; x <= GR - 2; x += 9) { const yb = GY - 13 + Math.abs(x - LX) * -0.14 + 7; k.line(x, yb, x, yb - 20, { c: C.ink, w: 0.9, at: at0 + 1.4 }); }
+  k.path(`M${GL + 2} ${GY - 34}L${LX} ${GY - 27}L${GR - 2} ${GY - 32}`, { c: C.ink, w: 1.2, at: at0 + 1.45 });
+  const LT = GY - 82;
+  k.path(`M${LX - 22} ${GY - 27}L${LX - 22} ${LT}L${LX + 22} ${LT}L${LX + 22} ${GY - 27}`, { c: C.ink, w: 1.4, fill: C.paper, at: at0 + 1.5 });
+  [[-22, 0], [0, 22]].forEach(([a, b]) => k.line(LX + a, GY - 27, LX + b, LT, { c: C.faint, w: 0.9, at: at0 + 1.55 }));
+  k.line(LX, LT, LX, GY - 27, { c: C.ink, w: 1, at: at0 + 1.55 });
+  k.path(`M${LX - 27} ${LT}Q${LX} ${LT - 38} ${LX + 27} ${LT}Z`, { c: C.ink, w: 1.5, fill: C.paper, at: at0 + 1.6 });
+  k.line(LX, LT - 19, LX, LT - 36, { c: C.ink, w: 1.2, at: at0 + 1.65 }); k.circle(LX, LT - 39, 3, { c: C.ink, w: 1.1, at: at0 + 1.65 });
+  // the light and its beam
+  const LY = (LT + GY - 27) / 2;
+  k.circle(LX, LY, 8, { c: C.lilac, w: 1.5, fill: C.wash, at: at0 + 1.8 });
+  [15, 24].forEach((R2, i) => k.circle(LX, LY, R2, { c: C.lilac, w: 1, op: .45 - i * .15, dash: '2 5', at: at0 + 1.9 + i * 0.08 }));
+  const bx = LX - 26, far = LX - 250;
+  k.path(`M${bx} ${LY - 6}L${far} ${LY - 46}M${bx} ${LY + 6}L${far} ${LY + 52}`, { c: C.lilac, w: 1.3, dash: '7 8', at: at0 + 2.1 });
+  for (let j = 1; j < 4; j++) { const t = j / 4; k.line(bx - 60 - j * 20, LY - 6 - (j * 9), bx - 60 - j * 20, LY + 6 + j * 10, { c: C.lilac, w: 0.9, op: .35, at: at0 + 2.2 + j * 0.05 }); }
+  // keeper's house and steps at the foot
+  k.path(`M${LX - 92} ${base + 6}L${LX - 92} ${base - 28}L${LX - 46} ${base - 28}`, { c: C.ink, w: 1.4, at: at0 + 0.3 });
+  k.path(`M${LX + 34} ${base - 26}L${LX + 84} ${base - 26}L${LX + 84} ${base + 6}`, { c: C.ink, w: 1.4, at: at0 + 0.3 });
+  k.rect(LX - 8, base - 26, 16, 26, { r: 1, c: C.ink, w: 1.2, at: at0 + 0.4 });
+  k.line(LX - 120, base + 6, LX + 112, base + 6, { c: C.ink, w: 1.6, at: at0 + 0.2 });
+  k.line(LX - 104, base + 14, LX + 98, base + 14, { c: C.grey, w: 1.1, at: at0 + 0.25 });
 };
 
+D.gantt = k => {
+  const X0 = 250, X1 = 1340, sx = m => X0 + (X1 - X0) * m / 100, P = 27, AX = 640;
+  const bar = (y, a, b, c, at, dur) => k.line(sx(a), y, sx(b), y, { c, w: 12, cap: 'round', at, dur, step: 0 });
+  const label = (y, s, at) => k.text(225, y + 6, s, { a: 'end', size: 17, c: '#3a3936', at, step: 0 });
+  const head = (y, s, mins, at, mc) => { k.text(20, y, s, { size: 19, wt: 600, at, step: 0 }); k.text(20 + s.length * 10.1 + 20, y, mins, { size: 18, c: mc || C.muted, at, step: 0 }); };
+  const answer = (m, y, at) => { k.diamond(sx(m) + 10, y, 8, { at, step: 0 }); k.text(sx(m) + 26, y + 6, 'answer', { size: 15, c: C.muted, at, step: 0 }); };
+  // grid + axis
+  [0, 25, 50, 75, 100].forEach(m => {
+    k.line(sx(m), 40, sx(m), AX - 22, { c: C.grid, w: 1.1, at: 0, step: 0, dur: 400 });
+    k.text(sx(m), AX + 6, m === 100 ? '100 min' : String(m), { a: 'middle', size: 15, c: C.muted, at: 0, step: 0 });
+  });
+  k.text(225, AX + 6, 'elapsed', { a: 'end', size: 15, c: C.muted, at: 0, step: 0 });
+  // 1. extended reasoning
+  head(24, 'Extended reasoning', '100 minutes', 0.1);
+  label(56, 'Agent', 0.1); bar(56, 0, 100, C.ink, 0.2, 1700);
+  k.diamond(sx(100), 56, 8, { at: 1.9, step: 0 }); k.text(sx(100) - 14, 38, 'answer', { a: 'end', size: 15, c: C.muted, at: 1.9, step: 0 });
+  // 2. independent attempts
+  const t2 = 2.2, y2 = 128;
+  head(98, 'Independent attempts, then selection', '28 minutes', t2);
+  [0, 1, 2, 3].forEach(i => { label(y2 + i * P, 'Attempt ' + (i + 1), t2); bar(y2 + i * P, 0, 24, C.slate, t2 + 0.1 + i * 0.06, 700); });
+  const ySel = y2 + 4 * P;
+  label(ySel, 'Selection', t2);
+  [0, 1, 2, 3].forEach(i => k.curve(sx(24) + 8, y2 + i * P, sx(24) + 16, ySel - 12, sx(24) + 4, ySel - 4, { c: C.slate, w: 1.2, at: t2 + 0.9, step: 0, dur: 300 }));
+  bar(ySel, 24, 28, C.slate, t2 + 1.05, 300);
+  answer(28, ySel, t2 + 1.35);
+  // 3. communicating organisation (with a lead)
+  const t3 = 3.9, y3 = 308, rows = { CEO: y3, Investigator: y3 + P, Builder: y3 + 2 * P, Tester: y3 + 3 * P };
+  head(278, 'A communicating organisation, with a lead', '46 minutes', t3);
+  Object.entries(rows).forEach(([n, y]) => label(y, n, t3));
+  bar(rows.CEO, 0, 8, C.ink, t3 + 0.1, 400);
+  [['Investigator', 8, 29], ['Builder', 9, 37], ['Tester', 10, 35]].forEach(([n, a, b], i) => {
+    k.curve(sx(8) + 4, rows.CEO + 6, sx(a) - 22, (rows.CEO + rows[n]) / 2, sx(a), rows[n], { c: C.rust, w: 1.3, dash: '2 5', at: t3 + 0.5 + i * 0.08, step: 0 });
+    bar(rows[n], a, b, C.rust, t3 + 0.6 + i * 0.08, 1100);
+  });
+  const vmsg = (m, y1, y2, c, at) => { const d = Math.sign(y2 - y1); k.arrow(sx(m), y1 + d * 9, sx(m), y2 - d * 10, { c, w: 1.5, head: 6, at, step: 0 }); };
+  vmsg(16, rows.Investigator, rows.Builder, C.rust, t3 + 1.0); vmsg(20, rows.Builder, rows.Tester, C.rust, t3 + 1.15); vmsg(25, rows.Tester, rows.Builder, C.rust, t3 + 1.3);
+  vmsg(29, rows.Investigator, rows.CEO, C.rust, t3 + 1.5); vmsg(35, rows.Tester, rows.CEO, C.rust, t3 + 1.65); vmsg(37, rows.Builder, rows.CEO, C.rust, t3 + 1.8);
+  bar(rows.CEO, 37, 46, C.ink, t3 + 1.95, 500);
+  answer(46, rows.CEO, t3 + 2.5);
+  // 4. peers with a message board (our sketch, s³-style: no lead)
+  const t4 = t3 + 2.9, yB = 458, peers = [0, 1, 2, 3].map(i => yB + (i + 1) * P);
+  head(428, 'Peers with a message board, no lead', 'our sketch, not measured', t4, C.lilac);
+  label(yB, 'Board', t4);
+  k.rect(sx(0), yB - 9, sx(36) - sx(0), 18, { r: 6, c: C.lilac, w: 1.2, dash: '3 5', at: t4 + 0.05, step: 0 });
+  peers.forEach((y, i) => label(y, 'Peer ' + (i + 1), t4));
+  [[0, 31], [0, 33], [0, 28], [0, 34]].forEach(([a, b], i) => bar(peers[i], a, b, C.lilac, t4 + 0.15 + i * 0.05, 1000));
+  [[6, 1], [9, 0], [12, 3], [15, 2]].forEach(([m, i], j) => vmsg(m, peers[i], yB, C.lilac, t4 + 0.7 + j * 0.15));
+  [[19, 2], [22, 0], [26, 3]].forEach(([m, i], j) => vmsg(m, yB, peers[i], C.lilac, t4 + 1.4 + j * 0.15));
+  answer(35, peers[3], t4 + 2.0);
+};
 D.clock = k => {
   const X0 = 60, sx = v => X0 + v * 1.25;
   k.text(20, 34, 'A time-independent reward', { size: 19, wt: 600 });
@@ -859,7 +985,7 @@ addEventListener('keydown', e => {
   else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
 });
 document.getElementById('deck').addEventListener('click', e => {
-  if (getSelection().toString()) return;
+  if (getSelection().toString() || e.target.closest('a')) return;
   show(e.clientX > innerWidth / 3 ? cur + 1 : cur - 1);
 });
 let tx = null;
