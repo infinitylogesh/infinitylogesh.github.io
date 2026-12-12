@@ -240,6 +240,21 @@ body.boot .slide{transition:none!important}
   <aside class="notes">Same compute, very different wall-clock. Independent attempts are fastest when the task splits cleanly. Communication pays when work is imperfectly parallel: sharing intermediate results, combining complementary work. The last row is my own sketch, not from the blog: peers start at once with no lead to wait for, post findings to a shared board and read what they need. That is the shape s³ trains for.</aside>
 </section>
 
+<!-- 5 · Research goal -->
+<section class="slide accent" data-title="Research goal">
+  <div class="kicker" style="color:#7b5aa0">The research goal</div>
+  <div class="row" style="margin-top:20px;gap:40px">
+    <div class="col" style="width:820px;justify-content:center">
+      <p class="big-quote">“An overriding goal for researchers should be to keep these primitives simple.”</p>
+      <p class="quote-sub" style="margin-top:40px">Let agents discover how to work together, without excessive bias from the harness. Structure imposed up front may help at first, and then stop the policy finding something better.</p>
+    </div>
+    <div class="col grow" style="align-items:center;justify-content:center">
+      <svg class="ink" data-diagram="structure" width="560" height="460"></svg>
+    </div>
+  </div>
+  <div class="src" style="color:#9b84b5">General Reasoning, “How to train a swarm”</div>
+  <aside class="notes">Every system we'll see imposes some prior: an orchestrator, a CEO, islands. s³ goes the other way: give agents only messaging and a shared reward, and see what organisation emerges.</aside>
+</section>
 <!-- 9 · Reward can't see the clock -->
 <section class="slide" data-title="Reward can't see the clock">
   <h2>A task reward can't see the clock</h2>
@@ -259,22 +274,6 @@ body.boot .slide{transition:none!important}
   </div>
   <div class="src">Sources: General Reasoning, “How to train a swarm”; s³ §3 (Eq. 1)</div>
   <aside class="notes">Bridge to the method: the reward has to prefer the efficient team, otherwise there's no gradient towards coordination.</aside>
-</section>
-
-<!-- 5 · Research goal -->
-<section class="slide accent" data-title="Research goal">
-  <div class="kicker" style="color:#7b5aa0">The research goal</div>
-  <div class="row" style="margin-top:20px;gap:40px">
-    <div class="col" style="width:820px;justify-content:center">
-      <p class="big-quote">“An overriding goal for researchers should be to keep these primitives simple.”</p>
-      <p class="quote-sub" style="margin-top:40px">Let agents discover how to work together, without excessive bias from the harness. Structure imposed up front may help at first, and then stop the policy finding something better.</p>
-    </div>
-    <div class="col grow" style="align-items:center;justify-content:center">
-      <svg class="ink" data-diagram="structure" width="560" height="460"></svg>
-    </div>
-  </div>
-  <div class="src" style="color:#9b84b5">General Reasoning, “How to train a swarm”</div>
-  <aside class="notes">Every system we'll see imposes some prior: an orchestrator, a CEO, islands. s³ goes the other way: give agents only messaging and a shared reward, and see what organisation emerges.</aside>
 </section>
 
 <!-- 10 · Communication primitives -->
